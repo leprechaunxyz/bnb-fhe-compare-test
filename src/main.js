@@ -1,8 +1,4 @@
 import { BrowserProvider, Contract, ContractFactory } from "ethers";
-import { createConfig as createZamaConfig } from "@zama-fhe/sdk/ethers";
-import { ZamaSDK } from "@zama-fhe/sdk";
-import { web } from "@zama-fhe/sdk/web";
-import { bscTestnet } from "@zama-fhe/sdk/chains";
 import artifact from "../public/EncryptedComparator.json";
 import "./style.css";
 
@@ -49,10 +45,16 @@ async function connectWallet() {
   provider = new BrowserProvider(window.ethereum);
   signer = await provider.getSigner();
   account = await signer.getAddress();
+  const [ethersAdapter, coreSdk, webRelayer, chainPresets] = await Promise.all([
+    import("@zama-fhe/sdk/ethers"),
+    import("@zama-fhe/sdk"),
+    import("@zama-fhe/sdk/web"),
+    import("@zama-fhe/sdk/chains")
+  ]);
   sdk?.terminate();
-  sdk = new ZamaSDK(createZamaConfig({
-    chains: [bscTestnet], ethereum: window.ethereum,
-    relayers: { [bscTestnet.id]: web() }
+  sdk = new coreSdk.ZamaSDK(ethersAdapter.createConfig({
+    chains: [chainPresets.bscTestnet], ethereum: window.ethereum,
+    relayers: { [chainPresets.bscTestnet.id]: webRelayer.web() }
   }));
   el("wallet-state").textContent = account.slice(0, 6) + "…" + account.slice(-4) + " connected";
   el("connect").textContent = "Wallet connected";
